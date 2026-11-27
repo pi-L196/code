@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeVault | Practical Code Library</title>
+<style>
+:root{--bg:#f5f7fb;--panel:#fff;--ink:#172033;--muted:#687386;--line:#e5e9f1;--accent:#5b5ce2;--accent2:#4546c8;--soft:#eeeeff;--code:#111827}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Segoe UI,Arial,sans-serif}
+header{background:#17243b;color:#fff;padding:22px max(22px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{font-size:23px;font-weight:800;letter-spacing:.2px}.brand span{color:#a9aaff}.tagline{font-size:12px;color:#cbd5e1;margin-top:4px}
+.wrap{max-width:1120px;margin:28px auto;padding:0 20px}
+.hero{background:linear-gradient(120deg,#242f54,#4546a9);color:#fff;border-radius:18px;padding:28px;margin-bottom:22px}
+.hero h1{margin:0 0 8px;font-size:clamp(25px,4vw,36px)}.hero p{margin:0;color:#dbe2ff}
+.searchbar{display:flex;gap:10px;margin-top:20px}.searchbar input{flex:1;min-width:0;padding:14px 15px;border:0;border-radius:10px;font-size:15px;outline:none}
+button{border:0;border-radius:9px;padding:11px 15px;font-weight:700;cursor:pointer;font-size:14px}.primary{background:var(--accent);color:#fff}.primary:hover{background:var(--accent2)}.light{background:#fff;color:#26304a}.subtle{background:var(--soft);color:var(--accent)}.danger{background:#fff0f0;color:#b42318}
+.layout{display:grid;grid-template-columns:245px 1fr;gap:20px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px}
+.panel h2{font-size:16px;margin:0 0 14px}.subject-list{display:grid;gap:8px}.subject-btn{width:100%;text-align:left;background:#fff;color:#344054;border:1px solid transparent;padding:11px}.subject-btn.active,.subject-btn:hover{background:var(--soft);color:var(--accent);border-color:#dadaff}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.topline h2{margin:0}.count{color:var(--muted);font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.card{border:1px solid var(--line);border-radius:13px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:10px}.card h3{font-size:16px;margin:0}.meta{font-size:12px;color:var(--muted)}.desc{font-size:13px;color:#596579;line-height:1.5;flex:1}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{padding:9px 11px;font-size:12px}
+.empty{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px;grid-column:1/-1}
+.modal-backdrop{display:none;position:fixed;inset:0;background:#10182899;z-index:5;padding:20px;overflow:auto}.modal{max-width:760px;margin:35px auto;background:#fff;border-radius:16px;padding:22px}.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.modal-head h2{margin:0;font-size:20px}.field{display:grid;gap:6px;margin:13px 0}.field label{font-size:13px;font-weight:700}.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit}.field textarea{min-height:110px;resize:vertical}.field textarea.code{min-height:240px;background:var(--code);color:#e5e7eb;font-family:Consolas,monospace;font-size:13px}
+.codebox{background:var(--code);color:#e5e7eb;border-radius:10px;padding:15px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 Consolas,monospace;max-height:420px}.detail-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.output{background:#f0fdf4;border:1px solid #bbf7d0;padding:13px;border-radius:9px;white-space:pre-wrap;font:13px/1.5 Consolas,monospace}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:28px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.subject-list{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:1fr}.searchbar{flex-direction:column}.searchbar button{width:100%}header{padding:18px 20px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">Code<span>Vault</span></div><div class="tagline">YOUR PERSONAL PRACTICAL CODE LIBRARY</div></div><button class="light" onclick="openForm()">+ Add Practical</button></header>
+<main class="wrap">
+<section class="hero"><h1>Your practicals. One place.</h1><p>Search, view and copy your practical code in seconds.</p>
+<div class="searchbar"><input id="search" placeholder="Search by practical, subject, algorithm or language..." oninput="render()"><button class="light" onclick="clearSearch()">Clear search</button></div></section>
+<div class="layout">
+<aside class="panel"><h2>Subjects</h2><div class="subject-list" id="subjects"></div><p class="meta" style="margin-top:15px">Your added practicals are saved in this browser.</p></aside>
+<section class="panel"><div class="topline"><h2 id="listTitle">All Practicals</h2><span class="count" id="count"></span></div><div class="cards" id="cards"></div></section>
+</div></main>
+<footer>CodeVault · Personal study reference library</footer>
+
+<div class="modal-backdrop" id="formModal"><div class="modal">
+<div class="modal-head"><h2 id="formTitle">Add Practical</h2><button class="subtle" onclick="closeModal('formModal')">Close</button></div>
+<form id="practicalForm" onsubmit="savePractical(event)">
+<input type="hidden" id="editId">
+<div class="field"><label for="title">Practical / Program name</label><input id="title" required placeholder="e.g. FIFO Page Replacement"></div>
+<div class="field"><label for="subject">Subject</label><input id="subject" required list="subjectOptions" placeholder="e.g. Operating System"><datalist id="subjectOptions"><option>Operating System</option><option>Web Technology</option><option>Cloud Computing</option><option>Software Architecture and Design</option></datalist></div>
+<div class="field"><label for="language">Language</label><input id="language" placeholder="e.g. C++"></div>
+<div class="field"><label for="description">Short description</label><input id="description" placeholder="What does this program do?"></div>
+<div class="field"><label for="code">Source code</label><textarea class="code" id="code" required placeholder="Paste your complete code here..."></textarea></div>
+<div class="field"><label for="output">Sample output (optional)</label><textarea id="output" placeholder="Paste sample output here..."></textarea></div>
+<div class="actions"><button class="primary" type="submit">Save Practical</button><button type="button" class="subtle" onclick="closeModal('formModal')">Cancel</button></div>
+</form></div></div>
+
+<div class="modal-backdrop" id="viewModal"><div class="modal">
+<div class="modal-head"><div><div class="meta" id="viewMeta"></div><h2 id="viewTitle"></h2></div><button class="subtle" onclick="closeModal('viewModal')">Close</button></div>
+<p id="viewDescription" class="desc"></p><h3>Source Code</h3><pre class="codebox" id="viewCode"></pre><div class="detail-actions"><button class="primary" onclick="copyViewedCode()">Copy Code</button><button class="subtle" onclick="editViewed()">Edit</button></div>
+<div id="outputSection"><h3>Sample Output</h3><pre class="output" id="viewOutput"></pre></div>
+</div></div>
+
+<script>
+const KEY='codevault_practicals_v1';
+const starter=[
+{id:'demo-fcfs',title:'FCFS CPU Scheduling',subject:'Operating System',language:'C++',description:'First Come First Serve scheduling with completion time, turnaround time and waiting time.',code:`#include <iostream>
+using namespace std;
+
+int main() {
+    int n, at[20], bt[20], ct[20], tat[20], wt[20];
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    for (int i = 0; i < n; i++) {
+        cout << "Enter arrival and burst time for P" << i + 1 << ": ";
+        cin >> at[i] >> bt[i];
+    }
+
+    int time = 0;
+    for (int i = 0; i < n; i++) {
+        if (time < at[i]) time = at[i];
+        time += bt[i];
+        ct[i] = time;
+        tat[i] = ct[i] - at[i];
+        wt[i] = tat[i] - bt[i];
+    }
+
+    cout << "\\nProcess\\tAT\\tBT\\tCT\\tTAT\\tWT\\n";
+    for (int i = 0; i < n; i++)
+        cout << "P" << i + 1 << "\\t" << at[i] << "\\t" << bt[i] << "\\t"
+             << ct[i] << "\\t" << tat[i] << "\\t" << wt[i] << endl;
+    return 0;
+}`,output:'Enter number of processes: 3\\nEnter arrival and burst time for P1: 0 5\\nEnter arrival and burst time for P2: 1 3\\nEnter arrival and burst time for P3: 2 2\\n\\nProcess  AT  BT  CT  TAT WT\\nP1       0   5   5   5   0\\nP2       1   3   8   7   4\\nP3       2   2   10  8   6'},
+{id:'demo-fifo',title:'FIFO Page Replacement',subject:'Operating System',language:'C++',description:'Page replacement using the First In First Out algorithm.',code:`#include <iostream>
+using namespace std;
+
+int main() {
+    int pages[50], frame[10], n, f, faults = 0, next = 0;
+    cout << "Enter number of pages: ";
+    cin >> n;
+    cout << "Enter page reference string: ";
+    for (int i = 0; i < n; i++) cin >> pages[i];
+    cout << "Enter number of frames: ";
+    cin >> f;
+
+    for (int i = 0; i < f; i++) frame[i] = -1;
+
+    for (int i = 0; i < n; i++) {
+        bool hit = false;
+        for (int j = 0; j < f; j++)
+            if (frame[j] == pages[i]) hit = true;
+
+        if (!hit) {
+            frame[next] = pages[i];
+            next = (next + 1) % f;
+            faults++;
+        }
+
+        cout << pages[i] << ": ";
+        for (int j = 0; j < f; j++)
+            if (frame[j] == -1) cout << "- ";
+            else cout << frame[j] << " ";
+        cout << (hit ? "Hit" : "Fault") << endl;
+    }
+
+    cout << "Total page faults = " << faults << endl;
+    return 0;
+}`,output:'Example reference string: 1 2 3 1 4\\nFrames: 3\\nThe program displays frame contents after each page and the total page faults.'}
+];
+let practicals=loadData(),activeSubject='All Subjects',viewedId=null;
+function loadData(){try{const saved=localStorage.getItem(KEY);return saved?JSON.parse(saved):starter.slice()}catch(e){return starter.slice()}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(practicals))}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function subjects(){return ['All Subjects',...new Set(practicals.map(p=>p.subject).filter(Boolean).sort())]}
+function renderSubjects(){document.getElementById('subjects').innerHTML=subjects().map(s=>`<button class="subject-btn ${s===activeSubject?'active':''}" onclick="chooseSubject('${esc(s).replace(/'/g,"&#39;")}')">${esc(s)} <span class="meta">(${s==='All Subjects'?practicals.length:practicals.filter(p=>p.subject===s).length})</span></button>`).join('')}
+function render(){renderSubjects();let q=document.getElementById('search').value.toLowerCase().trim();let list=practicals.filter(p=>(activeSubject==='All Subjects'||p.subject===activeSubject)&&[p.title,p.subject,p.language,p.description,p.code].join(' ').toLowerCase().includes(q));document.getElementById('listTitle').textContent=activeSubject;document.getElementById('count').textContent=`${list.length} practical${list.length===1?'':'s'}`;document.getElementById('cards').innerHTML=list.length?list.map(p=>`<article class="card"><div class="meta">${esc(p.subject)} · ${esc(p.language||'Code')}</div><h3>${esc(p.title)}</h3><div class="desc">${esc(p.description||'No description added.')}</div><div class="actions"><button class="primary" onclick="viewPractical('${p.id}')">View Code</button><button class="subtle" onclick="copyCode('${p.id}')">Copy</button><button class="subtle" onclick="editPractical('${p.id}')">Edit</button><button class="danger" onclick="deletePractical('${p.id}')">Delete</button></div></article>`).join(''):'<div class="empty">No practicals found. Add a practical or change your search.</div>'}
+function chooseSubject(s){activeSubject=s;render()}
+function clearSearch(){document.getElementById('search').value='';render()}
+function openForm(){document.getElementById('practicalForm').reset();document.getElementById('editId').value='';document.getElementById('formTitle').textContent='Add Practical';document.getElementById('formModal').style.display='block'}
+function closeModal(id){document.getElementById(id).style.display='none'}
+function savePractical(e){e.preventDefault();let id=document.getElementById('editId').value;let p={id:id||'p-'+Date.now(),title:document.getElementById('title').value.trim(),subject:document.getElementById('subject').value.trim(),language:document.getElementById('language').value.trim(),description:document.getElementById('description').value.trim(),code:document.getElementById('code').value,output:document.getElementById('output').value};if(id)practicals=practicals.map(x=>x.id===id?p:x);else practicals.unshift(p);persist();activeSubject='All Subjects';closeModal('formModal');render()}
+function editPractical(id){let p=practicals.find(x=>x.id===id);if(!p)return;closeModal('viewModal');document.getElementById('editId').value=p.id;for(let k of ['title','subject','language','description','code','output'])document.getElementById(k).value=p[k]||'';document.getElementById('formTitle').textContent='Edit Practical';document.getElementById('formModal').style.display='block'}
+function editViewed(){if(viewedId)editPractical(viewedId)}
+function deletePractical(id){let p=practicals.find(x=>x.id===id);if(!p||!confirm(`Delete "${p.title}"?`))return;practicals=practicals.filter(x=>x.id!==id);persist();render()}
+function viewPractical(id){let p=practicals.find(x=>x.id===id);if(!p)return;viewedId=id;document.getElementById('viewMeta').textContent=`${p.subject} · ${p.language||'Code'}`;document.getElementById('viewTitle').textContent=p.title;document.getElementById('viewDescription').textContent=p.description||'';document.getElementById('viewCode').textContent=p.code;document.getElementById('viewOutput').textContent=p.output||'No sample output added.';document.getElementById('outputSection').style.display=p.output?'block':'none';document.getElementById('viewModal').style.display='block'}
+function copyViewedCode(){let p=practicals.find(x=>x.id===viewedId);if(p)copyText(p.code)}
+function copyCode(id){let p=practicals.find(x=>x.id===id);if(p)copyText(p.code)}
+function copyText(t){if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(()=>alert('Code copied!')).catch(()=>fallbackCopy(t))}else fallbackCopy(t)}
+function fallbackCopy(t){let a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();alert('Code copied!')}
+render();
+</script>
+</body></html>
